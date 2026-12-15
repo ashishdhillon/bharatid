@@ -44,6 +44,13 @@ is_valid_gstin("27AAPFU0939F1ZV")           # True
 
 CLI: `echo "PAN ABCPD1234E" | bharatid scan` (exit code 1 when something is found), `bharatid redact FILE`.
 
+## Normalisation
+
+By default (`normalize=True`), `scan()` and `redact()` normalise text per character with an offset map so every `Match` (`start`, `end`, `text`) still refers to the **original** string:
+
+- **What is handled:** Unicode decimal digits (such as Devanagari `२३४५` and full-width `２３４５`) mapped to ASCII, NFKC normalisation, invisible zero-width/soft-hyphen characters (`U+200B`, `U+200C`, `U+200D`, `U+2060`, `U+FEFF`, `U+00AD`), `.` separators for Aadhaar only, and case-insensitive matching for PAN and GSTIN. Pure-ASCII inputs take a fast path. Pass `normalize=False` to reproduce 0.1.1 behaviour.
+- **What is not handled (by design):** dotted mobile numbers (`98765.43210`), lowercase passport/EPIC/TAN/vehicle plates, and spaced PAN (`ABCPE 1234 F`), because those patterns carry a high false-positive risk in logs and prose.
+
 ## Use as a pre-commit hook
 
 Stop Aadhaar, GSTIN and PAN numbers from being committed by accident. In your `.pre-commit-config.yaml`:
