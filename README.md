@@ -58,7 +58,7 @@ Stop Aadhaar, GSTIN and PAN numbers from being committed by accident. In your `.
 ```yaml
 repos:
   - repo: https://github.com/ashishdhillon/bharatid
-    rev: v0.1.1          # use the latest release tag
+    rev: v0.1.2          # use the latest release tag
     hooks:
       - id: bharatid
         # args: [--types, "aadhaar,gstin,pan,mobile"]   # optional
