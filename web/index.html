@@ -1,0 +1,1120 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>bharatid — Interactive Indian PII Scanner &amp; Redactor</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-alt: #f1f5f9;
+      --ink: #0f172a;
+      --muted: #475569;
+      --border: #cbd5e1;
+      --accent: #0f4c81;
+      --accent-hover: #0a365c;
+      --accent-soft: #e0f2fe;
+      --ok-bg: #dcfce7;
+      --ok-ink: #14532d;
+      --ok-border: #86efac;
+      --warn-bg: #fef3c7;
+      --warn-ink: #78350f;
+      --warn-border: #fcd34d;
+      --chip-bg: #eef2ff;
+      --chip-ink: #312e81;
+      --radius: 10px;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      color: var(--ink);
+      background: var(--bg);
+      line-height: 1.5;
+    }
+    a { color: var(--accent); }
+    a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible {
+      outline: 3px solid var(--accent);
+      outline-offset: 2px;
+    }
+    .wrap {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 1.5rem 1.25rem 3rem;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 1rem;
+      margin-bottom: 1.25rem;
+      padding-bottom: 1rem;
+      border-bottom: 2px solid var(--border);
+    }
+    h1 {
+      margin: 0 0 0.25rem;
+      font-size: clamp(1.5rem, 2.8vw, 2rem);
+      letter-spacing: -0.02em;
+    }
+    .subtitle {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.98rem;
+      max-width: 66ch;
+    }
+    .badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      align-items: center;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      font-size: 0.82rem;
+      font-weight: 600;
+      padding: 0.3rem 0.65rem;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+    }
+    .pill-privacy {
+      background: var(--ok-bg);
+      color: var(--ok-ink);
+      border-color: var(--ok-border);
+    }
+    .notice-bar {
+      background: var(--warn-bg);
+      color: var(--warn-ink);
+      border: 1px solid var(--warn-border);
+      border-radius: var(--radius);
+      padding: 0.7rem 0.95rem;
+      font-size: 0.88rem;
+      margin-bottom: 1.25rem;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 1.25rem;
+    }
+    @media (min-width: 900px) {
+      .grid-2 {
+        grid-template-columns: 1.15fr 0.85fr;
+        align-items: start;
+      }
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.1rem 1.2rem;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+    .card h2 {
+      margin: 0 0 0.75rem;
+      font-size: 1.08rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+    .presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+      margin-bottom: 0.8rem;
+    }
+    button {
+      font-family: inherit;
+      font-size: 0.86rem;
+      font-weight: 600;
+      padding: 0.45rem 0.78rem;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      cursor: pointer;
+      transition: background 0.12s ease, border-color 0.12s ease;
+    }
+    button:hover {
+      background: var(--surface-alt);
+      border-color: #94a3b8;
+    }
+    button.primary {
+      background: var(--accent);
+      color: #ffffff;
+      border-color: var(--accent);
+    }
+    button.primary:hover {
+      background: var(--accent-hover);
+    }
+    button.preset-btn {
+      background: var(--accent-soft);
+      color: var(--accent-hover);
+      border-color: #bae6fd;
+    }
+    button.preset-btn:hover {
+      background: #bae6fd;
+    }
+    label.field-label {
+      display: block;
+      font-weight: 600;
+      font-size: 0.9rem;
+      margin-bottom: 0.35rem;
+    }
+    textarea {
+      width: 100%;
+      min-height: 150px;
+      padding: 0.75rem;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-family: var(--mono);
+      font-size: 0.9rem;
+      line-height: 1.5;
+      color: var(--ink);
+      background: #ffffff;
+      resize: vertical;
+    }
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+      align-items: center;
+      margin-top: 0.85rem;
+      padding: 0.7rem 0.85rem;
+      background: var(--surface-alt);
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+    .check-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .check-label input[type="checkbox"] {
+      width: 1.05rem;
+      height: 1.05rem;
+      accent-color: var(--accent);
+    }
+    .label-input-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      font-size: 0.86rem;
+      margin-left: auto;
+    }
+    .label-input-wrap input[type="text"] {
+      font-family: var(--mono);
+      font-size: 0.85rem;
+      padding: 0.3rem 0.5rem;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      width: 115px;
+    }
+    fieldset {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.7rem 0.85rem 0.8rem;
+      margin: 0.9rem 0 0;
+    }
+    legend {
+      font-weight: 600;
+      font-size: 0.88rem;
+      padding: 0 0.35rem;
+      color: var(--ink);
+    }
+    .type-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+      margin-bottom: 0.6rem;
+    }
+    .type-actions button {
+      font-size: 0.78rem;
+      padding: 0.25rem 0.55rem;
+    }
+    .type-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 0.4rem 0.75rem;
+    }
+    .type-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-size: 0.84rem;
+      cursor: pointer;
+    }
+    .type-item input {
+      accent-color: var(--accent);
+    }
+    .stats-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.6rem;
+      margin-bottom: 0.85rem;
+    }
+    .stat {
+      flex: 1 1 110px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.55rem 0.75rem;
+    }
+    .stat-num {
+      font-size: 1.3rem;
+      font-weight: 700;
+      line-height: 1.2;
+    }
+    .stat-label {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+    .output-box {
+      font-family: var(--mono);
+      font-size: 0.88rem;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.75rem;
+      white-space: pre-wrap;
+      word-break: break-word;
+      min-height: 92px;
+    }
+    .highlight-box {
+      font-family: var(--mono);
+      font-size: 0.88rem;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.75rem;
+      white-space: pre-wrap;
+      word-break: break-word;
+      min-height: 70px;
+      margin-bottom: 0.9rem;
+    }
+    mark.hl-checksum {
+      background: #bbf7d0;
+      color: #052e16;
+      padding: 0.05rem 0.2rem;
+      border-radius: 4px;
+      border-bottom: 2px solid #16a34a;
+    }
+    mark.hl-struct {
+      background: #fde68a;
+      color: #451a03;
+      padding: 0.05rem 0.2rem;
+      border-radius: 4px;
+      border-bottom: 2px solid #d97706;
+    }
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-top: 0.65rem;
+      align-items: center;
+    }
+    .status-msg {
+      font-size: 0.84rem;
+      color: var(--ok-ink);
+      font-weight: 600;
+    }
+    .table-wrap {
+      overflow-x: auto;
+      margin-top: 0.4rem;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+    }
+    th, td {
+      text-align: left;
+      padding: 0.55rem 0.65rem;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    th {
+      background: var(--surface-alt);
+      font-weight: 700;
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: var(--muted);
+    }
+    td code {
+      font-family: var(--mono);
+      font-size: 0.85rem;
+      background: var(--surface-alt);
+      padding: 0.1rem 0.35rem;
+      border-radius: 4px;
+    }
+    .badge {
+      display: inline-block;
+      font-size: 0.76rem;
+      font-weight: 700;
+      padding: 0.18rem 0.5rem;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .badge-type {
+      background: var(--chip-bg);
+      color: var(--chip-ink);
+    }
+    .badge-valid {
+      background: var(--ok-bg);
+      color: var(--ok-ink);
+      border: 1px solid var(--ok-border);
+    }
+    .badge-struct {
+      background: var(--warn-bg);
+      color: var(--warn-ink);
+      border: 1px solid var(--warn-border);
+    }
+    .empty-state {
+      color: var(--muted);
+      font-size: 0.9rem;
+      padding: 0.75rem 0;
+    }
+    .non-goals-list {
+      margin: 0.4rem 0 0;
+      padding-left: 1.2rem;
+      font-size: 0.9rem;
+    }
+    .non-goals-list li {
+      margin-bottom: 0.35rem;
+    }
+    .non-goals-list code {
+      font-family: var(--mono);
+      font-size: 0.84rem;
+      background: var(--surface-alt);
+      padding: 0.08rem 0.32rem;
+      border-radius: 4px;
+    }
+    footer {
+      margin-top: 2rem;
+      padding-top: 1rem;
+      border-top: 1px solid var(--border);
+      font-size: 0.85rem;
+      color: var(--muted);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>bharatid — Indian PII Scanner &amp; Redactor</h1>
+        <p class="subtitle">
+          Interactive browser playground for <code>bharatid</code> v0.1.2: checksum-first detection (Verhoeff Aadhaar, Base-36 GSTIN), Unicode normalisation with original-string offset mapping, and 13 Indian identifier types. Helps you check, track, and prepare log-scrubbing and LLM guardrail rules.
+        </p>
+      </div>
+      <div class="badges">
+        <span class="pill pill-privacy">Runs locally in your browser; nothing is sent anywhere.</span>
+        <a class="pill" href="https://github.com/ashishdhillon/bharatid" target="_blank" rel="noopener noreferrer">GitHub Repo</a>
+      </div>
+    </header>
+
+    <div class="notice-bar" role="note">
+      <strong>Notice:</strong> This is an engineering tool, not legal advice. Check the Act and Rules text and talk to a privacy or legal professional before relying on it. All built-in samples use fictional test data only.
+    </div>
+
+    <main class="grid">
+      <div class="grid grid-2">
+        <section class="card" aria-labelledby="input-heading">
+          <h2 id="input-heading">
+            <span>1. Input Text &amp; Options</span>
+            <button type="button" id="clear-btn">Clear</button>
+          </h2>
+
+          <div class="presets" role="group" aria-label="Sample presets">
+            <button type="button" class="preset-btn" data-preset="devanagari">Devanagari + dotted Aadhaar</button>
+            <button type="button" class="preset-btn" data-preset="lowercase">Lowercase PAN &amp; GSTIN</button>
+            <button type="button" class="preset-btn" data-preset="invisible">Mixed logs with invisible chars</button>
+            <button type="button" class="preset-btn" data-preset="all">All 13 types (fictional)</button>
+            <button type="button" class="preset-btn" data-preset="nongoals">Not matched by design</button>
+          </div>
+
+          <label class="field-label" for="input-text">Text to scan (paste logs, prompts, or test strings)</label>
+          <textarea id="input-text" spellcheck="false" aria-describedby="norm-help"></textarea>
+
+          <div class="controls-row">
+            <label class="check-label" for="normalize-toggle">
+              <input type="checkbox" id="normalize-toggle" checked>
+              <span>Normalize Unicode (<code>normalize=True</code>)</span>
+            </label>
+            <div class="label-input-wrap">
+              <label for="redact-label">Redaction label:</label>
+              <input type="text" id="redact-label" value="[{TYPE}]" aria-label="Redaction placeholder format">
+            </div>
+          </div>
+          <p id="norm-help" style="margin:0.45rem 0 0; font-size:0.82rem; color:var(--muted);">
+            When checked, applies NFKC, maps Unicode decimal digits (e.g. Devanagari <code>२३४५</code>, full-width <code>２３４５</code>) to ASCII, strips invisible chars (<code>U+200B</code>, <code>U+200C</code>, <code>U+200D</code>, <code>U+2060</code>, <code>U+FEFF</code>, <code>U+00AD</code>), accepts dotted Aadhaar, and matches lowercase PAN/GSTIN while preserving original offsets. Uncheck to match v0.1.1 behaviour.
+          </p>
+
+          <fieldset>
+            <legend>Identifier Types to Scan</legend>
+            <div class="type-actions">
+              <button type="button" id="types-all">All 13</button>
+              <button type="button" id="types-checksum">Checksummed only (Aadhaar, GSTIN)</button>
+              <button type="button" id="types-hook">Pre-commit default (Aadhaar, GSTIN, PAN)</button>
+              <button type="button" id="types-none">None</button>
+            </div>
+            <div class="type-grid" id="type-checkboxes"></div>
+          </fieldset>
+        </section>
+
+        <section class="card" aria-labelledby="output-heading">
+          <h2 id="output-heading">2. Redacted Output &amp; Highlights</h2>
+
+          <div class="stats-row" aria-live="polite" id="stats-row">
+            <div class="stat">
+              <div class="stat-num" id="stat-total">0</div>
+              <div class="stat-label">Matches found</div>
+            </div>
+            <div class="stat">
+              <div class="stat-num" id="stat-validated">0</div>
+              <div class="stat-label">Checksum verified</div>
+            </div>
+            <div class="stat">
+              <div class="stat-num" id="stat-struct">0</div>
+              <div class="stat-label">Structure only</div>
+            </div>
+          </div>
+
+          <label class="field-label" for="highlight-preview">Highlighted original spans</label>
+          <div id="highlight-preview" class="highlight-box" aria-live="polite"></div>
+
+          <label class="field-label" for="redacted-output">Redacted text</label>
+          <div id="redacted-output" class="output-box" aria-live="polite"></div>
+
+          <div class="btn-row">
+            <button type="button" class="primary" id="copy-redacted-btn">Copy redacted text</button>
+            <button type="button" id="copy-json-btn">Copy JSON matches</button>
+            <span class="status-msg" id="copy-status" role="status" aria-live="polite"></span>
+          </div>
+        </section>
+      </div>
+
+      <section class="card" aria-labelledby="matches-heading">
+        <h2 id="matches-heading">3. Live Match Table</h2>
+        <div class="table-wrap" aria-live="polite">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">#</th>
+                <th scope="col">Type</th>
+                <th scope="col">Matched Text (Original Slice)</th>
+                <th scope="col">Span (start:end)</th>
+                <th scope="col">Validation</th>
+              </tr>
+            </thead>
+            <tbody id="matches-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="nongoals-heading">
+        <h2 id="nongoals-heading">What is NOT Matched by Design</h2>
+        <p style="margin:0 0 0.5rem; font-size:0.9rem; color:var(--muted);">
+          <code>bharatid</code> prioritizes low false-alarm rates in logs and LLM prompts. Even with <code>normalize=True</code>, the following are intentionally ignored:
+        </p>
+        <ul class="non-goals-list">
+          <li><strong>Dotted mobile numbers:</strong> e.g. <code>98765.43210</code> (dotted separators are enabled for checksum-verified Aadhaar only).</li>
+          <li><strong>Spaced PAN:</strong> e.g. <code>ABCPE 1234 F</code> (high false-positive risk in prose and tables).</li>
+          <li><strong>Lowercase passport, EPIC, TAN, and vehicle plates:</strong> e.g. <code>a1234567</code>, <code>abc1234567</code>, <code>abcd12345e</code>, <code>mh12ab1234</code> (case-insensitive matching is restricted to PAN and GSTIN).</li>
+          <li><strong>Invalid checksums:</strong> 12-digit numbers failing the Verhoeff checksum or 15-char GSTINs failing the Base-36 check / state code / embedded PAN check.</li>
+          <li><strong>Ordinary email addresses &amp; bare numbers:</strong> e.g. <code>test@example.com</code> is not a known UPI PSP handle, and 6-digit PIN codes or 9–18 digit bank accounts require a cue word (like <code>PIN code</code> or <code>A/c no</code>).</li>
+        </ul>
+      </section>
+    </main>
+
+    <footer>
+      <span>Runs locally in your browser; nothing is sent anywhere. Zero cookies, zero analytics, zero network calls.</span>
+      <span>MIT License · <a href="https://github.com/ashishdhillon/bharatid" target="_blank" rel="noopener noreferrer">ashishdhillon/bharatid</a></span>
+    </footer>
+  </div>
+
+  <script id="bharatid-engine">
+/* BHARATID_ENGINE_START */
+(function (root) {
+  "use strict";
+
+  // ---------------------------------------------------------------- Verhoeff (Aadhaar)
+  const _D = [
+    [0,1,2,3,4,5,6,7,8,9],[1,2,3,4,0,6,7,8,9,5],[2,3,4,0,1,7,8,9,5,6],[3,4,0,1,2,8,9,5,6,7],
+    [4,0,1,2,3,9,5,6,7,8],[5,9,8,7,6,0,4,3,2,1],[6,5,9,8,7,1,0,4,3,2],[7,6,5,9,8,2,1,0,4,3],
+    [8,7,6,5,9,3,2,1,0,4],[9,8,7,6,5,4,3,2,1,0]
+  ];
+  const _P = [
+    [0,1,2,3,4,5,6,7,8,9],[1,5,7,6,2,8,3,0,9,4],[5,8,0,3,7,9,6,1,4,2],[8,9,1,6,0,4,3,5,2,7],
+    [9,4,5,3,1,2,6,8,7,0],[4,2,8,6,5,7,3,9,0,1],[2,7,9,3,8,0,6,4,1,5],[7,0,4,6,9,1,3,2,5,8]
+  ];
+  const _INV = [0, 4, 3, 2, 1, 5, 6, 7, 8, 9];
+
+  function verhoeffValid(number) {
+    let c = 0;
+    for (let i = 0; i < number.length; i++) {
+      const ch = number.charCodeAt(number.length - 1 - i) - 48;
+      if (ch < 0 || ch > 9) return false;
+      c = _D[c][_P[i % 8][ch]];
+    }
+    return c === 0;
+  }
+
+  function verhoeffCheckDigit(number) {
+    let c = 0;
+    for (let i = 0; i < number.length; i++) {
+      const ch = number.charCodeAt(number.length - 1 - i) - 48;
+      c = _D[c][_P[(i + 1) % 8][ch]];
+    }
+    return String(_INV[c]);
+  }
+
+  function isValidAadhaar(s) {
+    const d = s.replace(/[\s-]/g, "");
+    return /^[2-9]\d{11}$/.test(d) && verhoeffValid(d);
+  }
+
+  // ---------------------------------------------------------------- GSTIN
+  const _B36 = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+  const GST_STATE_CODES = new Set(["97", "99"]);
+  for (let i = 1; i <= 38; i++) {
+    if (i !== 25) GST_STATE_CODES.add(String(i).padStart(2, "0"));
+  }
+
+  function gstinCheckChar(first14) {
+    let total = 0;
+    for (let i = 0; i < first14.length; i++) {
+      const idx = _B36.indexOf(first14[i]);
+      if (idx < 0) return "";
+      const v = idx * (i % 2 === 0 ? 1 : 2);
+      total += Math.floor(v / 36) + (v % 36);
+    }
+    return _B36[(36 - (total % 36)) % 36];
+  }
+
+  const _GSTIN_RE = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/;
+
+  function isValidPan(s) {
+    return /^[A-Z]{3}[ABCFGHLJPT][A-Z][0-9]{4}[A-Z]$/.test(s.trim());
+  }
+
+  function isValidGstin(s) {
+    const u = s.trim().toUpperCase();
+    return (
+      _GSTIN_RE.test(u) &&
+      GST_STATE_CODES.has(u.slice(0, 2)) &&
+      isValidPan(u.slice(2, 12)) &&
+      gstinCheckChar(u.slice(0, 14)) === u[14]
+    );
+  }
+
+  // ---------------------------------------------------------------- structure-only IDs
+  function isValidTan(s) {
+    return /^[A-Z]{4}[0-9]{5}[A-Z]$/.test(s.trim());
+  }
+
+  function isValidIfsc(s) {
+    return /^[A-Z]{4}0[A-Z0-9]{6}$/.test(s.trim());
+  }
+
+  function isValidEpic(s) {
+    return /^[A-Z]{3}[0-9]{7}$/.test(s.trim());
+  }
+
+  function isValidPassport(s) {
+    return /^[A-PR-WY][1-9][0-9]{6}$/.test(s.trim().toUpperCase());
+  }
+
+  const RTO_STATES = new Set([
+    "AN","AP","AR","AS","BR","CG","CH","DD","DL","DN","GA","GJ","HP","HR","JH","JK",
+    "KA","KL","LA","LD","MH","ML","MN","MP","MZ","NL","OD","OR","PB","PY","RJ","SK",
+    "TN","TR","TS","UK","UP","WB"
+  ]);
+
+  const _PLATE_RE = /^([A-Z]{2})[ -]?(\d{1,2})[ -]?((?:[A-Z][ -]?){1,3})(\d{4})$/;
+  const _BH_PLATE_RE = /^(\d{2})[ -]?BH[ -]?(\d{4})[ -]?([A-HJ-NP-Z]{1,2})$/;
+
+  function isValidVehiclePlate(s) {
+    const u = s.trim().toUpperCase();
+    const m = _PLATE_RE.exec(u);
+    if (m) return RTO_STATES.has(m[1]) && parseInt(m[2], 10) > 0;
+    return _BH_PLATE_RE.test(u);
+  }
+
+  const _DL_RE = /^([A-Z]{2})[ -]?(\d{2})[ -]?((?:19|20)\d{2})(\d{7})$/;
+
+  function isValidDrivingLicence(s) {
+    const m = _DL_RE.exec(s.trim().toUpperCase());
+    if (!m) return false;
+    const yr = parseInt(m[3], 10);
+    return RTO_STATES.has(m[1]) && yr >= 1950 && yr <= 2035;
+  }
+
+  const UPI_HANDLES = new Set([
+    "okaxis","okhdfcbank","okicici","oksbi","ybl","ibl","axl","paytm","upi","apl","pthdfc",
+    "ptaxis","ptyes","ptsbi","fbl","ikwik","jupiter","freecharge","airtel","postbank","sbi",
+    "hdfcbank","icici","axisbank","kotak","yesbank","idfcbank","pnb","boi","cnrb","unionbank",
+    "aubank","federal","rbl","indus","abfspay","waicici","wahdfcbank","waaxis","wasbi","ezetap"
+  ]);
+
+  function isValidUpi(s) {
+    const m = /^([A-Za-z0-9._-]{2,64})@([A-Za-z]{2,32})$/.exec(s.trim());
+    return Boolean(m) && UPI_HANDLES.has(m[2].toLowerCase());
+  }
+
+  // ---------------------------------------------------------------- Normalization (NFKC + Nd->ASCII + invisible strip)
+  const _INVISIBLE = new Set(["\u200b", "\u200c", "\u200d", "\u2060", "\ufeff", "\u00ad"]);
+  const _ND_ZEROS = [48,1632,1776,1984,2406,2534,2662,2790,2918,3046,3174,3302,3430,3558,3664,3792,3872,4160,4240,6112,6160,6470,6608,6784,6800,6992,7088,7232,7248,42528,43216,43264,43472,43504,43600,44016,65296,66720,68912,69734,69872,69942,70096,70384,70736,70864,71248,71360,71472,71904,72016,72784,73040,73120,92768,92864,93008,120782,120792,120802,120812,120822,123200,123632,125264,130032];
+
+  function _unicodeDecimalDigit(ch) {
+    const cp = ch.codePointAt(0);
+    if (cp >= 48 && cp <= 57) return ch;
+    let lo = 0, hi = _ND_ZEROS.length - 1;
+    while (lo <= hi) {
+      const mid = (lo + hi) >> 1;
+      const base = _ND_ZEROS[mid];
+      if (cp < base) hi = mid - 1;
+      else if (cp >= base + 10) lo = mid + 1;
+      else return String(cp - base);
+    }
+    return ch;
+  }
+
+  function _isAscii(text) {
+    for (let i = 0; i < text.length; i++) {
+      if (text.charCodeAt(i) > 127) return false;
+    }
+    return true;
+  }
+
+  function _normalizeWithMap(text) {
+    if (_isAscii(text)) {
+      return { normText: text, offsets: null };
+    }
+    const outChars = [];
+    const offsets = [];
+    for (let idx = 0; idx < text.length; ) {
+      const cp = text.codePointAt(idx);
+      const step = cp > 0xFFFF ? 2 : 1;
+      const ch = text.slice(idx, idx + step);
+      if (!_INVISIBLE.has(ch)) {
+        const expanded = ch.normalize("NFKC");
+        for (let j = 0; j < expanded.length; ) {
+          const ncp = expanded.codePointAt(j);
+          const nstep = ncp > 0xFFFF ? 2 : 1;
+          let nch = expanded.slice(j, j + nstep);
+          j += nstep;
+          if (_INVISIBLE.has(nch)) continue;
+          nch = _unicodeDecimalDigit(nch);
+          outChars.push(nch);
+          offsets.push([idx, idx + step]);
+        }
+      }
+      idx += step;
+    }
+    return { normText: outChars.join(""), offsets: offsets };
+  }
+
+  // ---------------------------------------------------------------- Regexes & Scanner
+  const _B = "(?<![A-Za-z0-9])";
+  const _E = "(?![A-Za-z0-9])";
+
+  const _RX_SPEC = {
+    aadhaar: ["(?<!\\d)[2-9]\\d{3}[\\s-]?\\d{4}[\\s-]?\\d{4}(?!\\d)", "g"],
+    gstin: [_B + "\\d{2}[A-Z]{5}\\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]" + _E, "g"],
+    pan: [_B + "[A-Z]{5}\\d{4}[A-Z]" + _E, "g"],
+    tan: [_B + "[A-Z]{4}\\d{5}[A-Z]" + _E, "g"],
+    ifsc: [_B + "[A-Z]{4}0[A-Z0-9]{6}" + _E, "g"],
+    epic: [_B + "[A-Z]{3}\\d{7}" + _E, "g"],
+    passport: [_B + "[A-PR-WY][1-9]\\d{6}" + _E, "g"],
+    driving_licence: [_B + "[A-Z]{2}[ -]?\\d{2}[ -]?(?:19|20)\\d{2}\\d{7}" + _E, "g"],
+    vehicle_plate: [_B + "(?:[A-Z]{2}[ -]?\\d{1,2}[ -]?(?:[A-Z][ -]?){1,3}\\d{4}|\\d{2}[ -]?BH[ -]?\\d{4}[ -]?[A-HJ-NP-Z]{1,2})" + _E, "g"],
+    upi: ["(?<![\\w.@-])[A-Za-z0-9._-]{2,64}@[A-Za-z]{2,32}(?![\\w.@-])", "g"],
+    mobile: ["(?<![\\d+])(?:\\+91[\\s-]?|91[\\s-]?|0)?[6-9]\\d{4}[\\s-]?\\d{5}(?!\\d)", "g"],
+    pincode: ["\\b(?:pin(?:\\s?code)?|postal code)\\b\\W{0,3}([1-9]\\d{5})(?!\\d)", "gi"],
+    bank_account: ["\\b(?:a/c|acc(?:ount)?)(?:\\s*(?:no|number|num|#))?\\.?\\W{0,3}(\\d{9,18})(?!\\d)", "gi"]
+  };
+
+  const _RX_NORM_SPEC = Object.assign({}, _RX_SPEC, {
+    aadhaar: ["(?<!\\d)[2-9]\\d{3}[\\s.-]?\\d{4}[\\s.-]?\\d{4}(?!\\d)", "g"],
+    gstin: [_B + "\\d{2}[A-Z]{5}\\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]" + _E, "gi"],
+    pan: [_B + "[A-Z]{5}\\d{4}[A-Z]" + _E, "gi"]
+  });
+
+  const _CHECK = {
+    aadhaar: isValidAadhaar,
+    gstin: isValidGstin,
+    pan: isValidPan,
+    tan: isValidTan,
+    ifsc: isValidIfsc,
+    epic: isValidEpic,
+    passport: isValidPassport,
+    driving_licence: isValidDrivingLicence,
+    vehicle_plate: isValidVehiclePlate,
+    upi: isValidUpi
+  };
+
+  const CHECKSUMMED = new Set(["aadhaar", "gstin"]);
+  const PRIORITY = [
+    "gstin", "aadhaar", "driving_licence", "pan", "tan", "ifsc", "upi",
+    "vehicle_plate", "epic", "passport", "mobile", "pincode", "bank_account"
+  ];
+  const ALL_TYPES = PRIORITY.slice();
+  const RANK = Object.fromEntries(PRIORITY.map((t, i) => [t, i]));
+
+  function scan(text, types, normalize) {
+    if (normalize === undefined) normalize = true;
+    const want = types ? new Set(types) : new Set(ALL_TYPES);
+    const unknown = [...want].filter((t) => !Object.prototype.hasOwnProperty.call(RANK, t)).sort();
+    if (unknown.length > 0) {
+      throw new Error("unknown types: " + JSON.stringify(unknown));
+    }
+
+    let scanText = text;
+    let offsets = null;
+    let rxMap = _RX_SPEC;
+    if (normalize) {
+      const norm = _normalizeWithMap(text);
+      scanText = norm.normText;
+      offsets = norm.offsets;
+      rxMap = _RX_NORM_SPEC;
+    }
+
+    const found = [];
+    for (const t of PRIORITY) {
+      if (!want.has(t)) continue;
+      const spec = rxMap[t];
+      const rx = new RegExp(spec[0], spec[1]);
+      let m;
+      while ((m = rx.exec(scanText)) !== null) {
+        let s, e, raw, ok;
+        if (t === "pincode" || t === "bank_account") {
+          raw = m[1];
+          s = m.index + m[0].lastIndexOf(raw);
+          e = s + raw.length;
+          ok = true;
+        } else {
+          raw = m[0];
+          s = m.index;
+          e = s + raw.length;
+          if (normalize && t === "aadhaar") {
+            ok = isValidAadhaar(raw.replace(/\./g, ""));
+          } else if (normalize && (t === "pan" || t === "gstin")) {
+            ok = _CHECK[t](raw.toUpperCase());
+          } else {
+            ok = _CHECK[t] ? _CHECK[t](raw) : true;
+          }
+        }
+        if (ok) {
+          let origS, origE, origRaw;
+          if (offsets !== null) {
+            origS = offsets[s][0];
+            origE = offsets[e - 1][1];
+            origRaw = text.slice(origS, origE);
+          } else {
+            origS = s;
+            origE = e;
+            origRaw = raw;
+          }
+          found.push({
+            type: t,
+            start: origS,
+            end: origE,
+            text: origRaw,
+            validated: CHECKSUMMED.has(t)
+          });
+        }
+      }
+    }
+
+    found.sort((a, b) => (RANK[a.type] - RANK[b.type]) || (a.start - b.start));
+    const kept = [];
+    for (const m of found) {
+      if (!kept.some((k) => m.start < k.end && k.start < m.end)) {
+        kept.push(m);
+      }
+    }
+    kept.sort((a, b) => a.start - b.start);
+    return kept;
+  }
+
+  function redact(text, types, label, normalize) {
+    if (label === undefined) label = "[{TYPE}]";
+    if (normalize === undefined) normalize = true;
+    const matches = scan(text, types, normalize);
+    let out = "";
+    let pos = 0;
+    for (const m of matches) {
+      out += text.slice(pos, m.start);
+      out += label.split("{TYPE}").join(m.type.toUpperCase());
+      pos = m.end;
+    }
+    out += text.slice(pos);
+    return out;
+  }
+
+  root.BharatID = {
+    ALL_TYPES,
+    PRIORITY,
+    CHECKSUMMED: [...CHECKSUMMED],
+    scan,
+    redact,
+    verhoeffValid,
+    verhoeffCheckDigit,
+    gstinCheckChar,
+    isValidAadhaar,
+    isValidGstin,
+    isValidPan,
+    isValidTan,
+    isValidIfsc,
+    isValidEpic,
+    isValidPassport,
+    isValidVehiclePlate,
+    isValidDrivingLicence,
+    isValidUpi
+  };
+})(typeof globalThis !== "undefined" ? globalThis : window);
+/* BHARATID_ENGINE_END */
+  </script>
+
+  <script>
+(function () {
+  "use strict";
+  const B = window.BharatID;
+
+  const PRESETS = {
+    devanagari: "KYC log: Aadhaar २३४५ ६७८९ ०१२४, dotted copy 2345.6789.0124, full-width ２３４５ ６７８９ ０１２４, call +९१ ९८७६५ ४३२१०.",
+    lowercase: "Vendor invoice: gstin 27aapfu0939f1zv, pan abcpe1234f, IFSC SBIN0001234, UPI ravi.k@okhdfcbank (email test@example.com ignored).",
+    invisible: "Audit trace: ID 2345\u200b 6789\u200c 0124 and २\ufeff३४५.६७८९.०१२४ | A/c No: 123456789012 | PIN code 110001 | test@example.com",
+    all: [
+      "GSTIN: 27AAPFU0939F1ZV",
+      "Aadhaar (valid): 2345 6789 0124 | Aadhaar (bad checksum, ignored): 2345 6789 0125",
+      "Driving Licence: DL-0420110149646",
+      "PAN: ABCPE1234F | TAN: DELA12345B | IFSC: SBIN0001234",
+      "UPI: ravi.k@okhdfcbank | Ordinary email (ignored): test@example.com",
+      "Vehicle: MH12AB1234 and 22 BH 1234 AA",
+      "EPIC: ABC1234567 | Passport: K1234567",
+      "Mobile: +91 98765 43210 | PIN code 110001 | A/c No: 123456789012"
+    ].join("\n"),
+    nongoals: [
+      "Dotted mobile (ignored): 98765.43210",
+      "Spaced PAN (ignored): ABCPE 1234 F",
+      "Lowercase TAN (ignored): abcd12345e",
+      "Lowercase EPIC (ignored): abc1234567",
+      "Lowercase passport (ignored): a1234567",
+      "Lowercase vehicle plate (ignored): mh12ab1234",
+      "Ordinary email (ignored): test@example.com",
+      "Bare 6-digit / 12-digit numbers without cue words (ignored): 110001, 123456789012"
+    ].join("\n")
+  };
+
+  const TYPE_LABELS = {
+    gstin: "GSTIN (checksum)",
+    aadhaar: "Aadhaar (Verhoeff)",
+    driving_licence: "Driving licence",
+    pan: "PAN",
+    tan: "TAN",
+    ifsc: "IFSC",
+    upi: "UPI ID",
+    vehicle_plate: "Vehicle plate",
+    epic: "EPIC (Voter ID)",
+    passport: "Passport",
+    mobile: "Mobile",
+    pincode: "PIN code (cue)",
+    bank_account: "Bank account (cue)"
+  };
+
+  const inputEl = document.getElementById("input-text");
+  const normEl = document.getElementById("normalize-toggle");
+  const labelEl = document.getElementById("redact-label");
+  const typeBoxEl = document.getElementById("type-checkboxes");
+  const highlightEl = document.getElementById("highlight-preview");
+  const redactedEl = document.getElementById("redacted-output");
+  const tbodyEl = document.getElementById("matches-tbody");
+  const statTotalEl = document.getElementById("stat-total");
+  const statValEl = document.getElementById("stat-validated");
+  const statStructEl = document.getElementById("stat-struct");
+  const copyStatusEl = document.getElementById("copy-status");
+
+  for (const t of B.ALL_TYPES) {
+    const lbl = document.createElement("label");
+    lbl.className = "type-item";
+    const cb = document.createElement("input");
+    cb.type = "checkbox";
+    cb.value = t;
+    cb.checked = true;
+    cb.addEventListener("change", render);
+    const span = document.createElement("span");
+    span.textContent = TYPE_LABELS[t] || t;
+    lbl.appendChild(cb);
+    lbl.appendChild(span);
+    typeBoxEl.appendChild(lbl);
+  }
+
+  function getSelectedTypes() {
+    return [...typeBoxEl.querySelectorAll("input[type=checkbox]:checked")].map((cb) => cb.value);
+  }
+
+  function setSelectedTypes(list) {
+    const set = new Set(list);
+    for (const cb of typeBoxEl.querySelectorAll("input[type=checkbox]")) {
+      cb.checked = set.has(cb.value);
+    }
+    render();
+  }
+
+  function render() {
+    const text = inputEl.value;
+    const normalize = normEl.checked;
+    const selectedTypes = getSelectedTypes();
+    const label = labelEl.value || "[{TYPE}]";
+
+    const matches = selectedTypes.length > 0 ? B.scan(text, selectedTypes, normalize) : [];
+    const redacted = selectedTypes.length > 0 ? B.redact(text, selectedTypes, label, normalize) : text;
+
+    const validatedCount = matches.filter((m) => m.validated).length;
+    statTotalEl.textContent = String(matches.length);
+    statValEl.textContent = String(validatedCount);
+    statStructEl.textContent = String(matches.length - validatedCount);
+
+    highlightEl.textContent = "";
+    if (!text) {
+      highlightEl.textContent = "(Enter or select a sample above to inspect highlighted spans.)";
+    } else {
+      let pos = 0;
+      for (const m of matches) {
+        if (m.start > pos) {
+          highlightEl.appendChild(document.createTextNode(text.slice(pos, m.start)));
+        }
+        const mark = document.createElement("mark");
+        mark.className = m.validated ? "hl-checksum" : "hl-struct";
+        mark.title = m.type.toUpperCase() + " (" + m.start + ":" + m.end + ") — " + (m.validated ? "checksum verified" : "structure only");
+        mark.textContent = m.text;
+        highlightEl.appendChild(mark);
+        pos = m.end;
+      }
+      if (pos < text.length) {
+        highlightEl.appendChild(document.createTextNode(text.slice(pos)));
+      }
+    }
+
+    redactedEl.textContent = redacted;
+
+    tbodyEl.textContent = "";
+    if (matches.length === 0) {
+      const tr = document.createElement("tr");
+      const td = document.createElement("td");
+      td.colSpan = 5;
+      td.className = "empty-state";
+      td.textContent = text
+        ? "No matching identifiers found for the current settings."
+        : "Enter text above or click a sample preset to start scanning.";
+      tr.appendChild(td);
+      tbodyEl.appendChild(tr);
+    } else {
+      matches.forEach((m, idx) => {
+        const tr = document.createElement("tr");
+
+        const tdIdx = document.createElement("td");
+        tdIdx.textContent = String(idx + 1);
+
+        const tdType = document.createElement("td");
+        const typeBadge = document.createElement("span");
+        typeBadge.className = "badge badge-type";
+        typeBadge.textContent = m.type;
+        tdType.appendChild(typeBadge);
+
+        const tdText = document.createElement("td");
+        const codeText = document.createElement("code");
+        codeText.textContent = m.text;
+        tdText.appendChild(codeText);
+
+        const tdSpan = document.createElement("td");
+        const codeSpan = document.createElement("code");
+        codeSpan.textContent = m.start + ":" + m.end;
+        tdSpan.appendChild(codeSpan);
+
+        const tdVal = document.createElement("td");
+        const valBadge = document.createElement("span");
+        valBadge.className = m.validated ? "badge badge-valid" : "badge badge-struct";
+        valBadge.textContent = m.validated ? "Checksum verified" : "Structure only";
+        tdVal.appendChild(valBadge);
+
+        tr.append(tdIdx, tdType, tdText, tdSpan, tdVal);
+        tbodyEl.appendChild(tr);
+      });
+    }
+  }
+
+  async function copyText(str, msg) {
+    try {
+      await navigator.clipboard.writeText(str);
+      copyStatusEl.textContent = msg;
+    } catch (_err) {
+      const ta = document.createElement("textarea");
+      ta.value = str;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      document.body.removeChild(ta);
+      copyStatusEl.textContent = msg;
+    }
+    setTimeout(() => { copyStatusEl.textContent = ""; }, 2500);
+  }
+
+  document.querySelectorAll(".preset-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const key = btn.getAttribute("data-preset");
+      inputEl.value = PRESETS[key] || "";
+      render();
+      inputEl.focus();
+    });
+  });
+
+  document.getElementById("clear-btn").addEventListener("click", () => {
+    inputEl.value = "";
+    render();
+    inputEl.focus();
+  });
+
+  document.getElementById("types-all").addEventListener("click", () => setSelectedTypes(B.ALL_TYPES));
+  document.getElementById("types-checksum").addEventListener("click", () => setSelectedTypes(["aadhaar", "gstin"]));
+  document.getElementById("types-hook").addEventListener("click", () => setSelectedTypes(["aadhaar", "gstin", "pan"]));
+  document.getElementById("types-none").addEventListener("click", () => setSelectedTypes([]));
+
+  document.getElementById("copy-redacted-btn").addEventListener("click", () => {
+    copyText(redactedEl.textContent, "Copied redacted text.");
+  });
+
+  document.getElementById("copy-json-btn").addEventListener("click", () => {
+    const selectedTypes = getSelectedTypes();
+    const matches = selectedTypes.length > 0 ? B.scan(inputEl.value, selectedTypes, normEl.checked) : [];
+    copyText(JSON.stringify(matches, null, 2), "Copied JSON matches.");
+  });
+
+  inputEl.addEventListener("input", render);
+  normEl.addEventListener("change", render);
+  labelEl.addEventListener("input", render);
+
+  inputEl.value = PRESETS.devanagari;
+  render();
+})();
+  </script>
+</body>
+</html>

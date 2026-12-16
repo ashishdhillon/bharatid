@@ -1,5 +1,7 @@
 # bharatid
 
+**[Try it online](https://ashishdhillon.github.io/bharatid/)** — interactive Indian PII scanner & redactor. Runs locally in your browser; nothing is sent anywhere.
+
 Detect, validate and redact **Indian identifiers** in text. Zero dependencies, pure Python 3.9+.
 Built for LLM guardrails, log scrubbing and data-loss prevention, where a bare regex for "12 digits"
 or "5 letters, 4 digits, 1 letter" flags far too much.
@@ -79,7 +81,7 @@ so this is a false-alarm sanity check, not a precision measurement. Reproduce wi
 - Format and checksum validation cannot tell a real identifier from a coincidentally valid one.
 - Mobile-number and voter-ID shapes are common in unrelated text.
 - No names, addresses or free-text detection. Pair it with an NER tool if you need those.
-- Not legal advice or a compliance guarantee. Test on your own data.
+- This is an engineering tool, not legal advice. Check the Act and Rules text and talk to a privacy or legal professional before relying on it.
 
 ## Related projects
 
