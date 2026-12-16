@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>bharatid — Interactive Indian PII Scanner &amp; Redactor</title>
+  <title>bharatid — Interactive Indian PII Scanner, File Scrubber &amp; Checksum Inspector</title>
   <style>
     :root {
       --bg: #f8fafc;
@@ -21,6 +21,9 @@
       --warn-bg: #fef3c7;
       --warn-ink: #78350f;
       --warn-border: #fcd34d;
+      --err-bg: #fee2e2;
+      --err-ink: #7f1d1d;
+      --err-border: #fca5a5;
       --chip-bg: #eef2ff;
       --chip-ink: #312e81;
       --radius: 10px;
@@ -41,9 +44,9 @@
       outline-offset: 2px;
     }
     .wrap {
-      max-width: 1120px;
+      max-width: 1140px;
       margin: 0 auto;
-      padding: 1.5rem 1.25rem 3rem;
+      padding: 1.4rem 1.25rem 3rem;
     }
     header {
       display: flex;
@@ -51,31 +54,25 @@
       justify-content: space-between;
       align-items: flex-start;
       gap: 1rem;
-      margin-bottom: 1.25rem;
+      margin-bottom: 1.15rem;
       padding-bottom: 1rem;
       border-bottom: 2px solid var(--border);
     }
     h1 {
       margin: 0 0 0.25rem;
-      font-size: clamp(1.5rem, 2.8vw, 2rem);
+      font-size: clamp(1.45rem, 2.7vw, 1.95rem);
       letter-spacing: -0.02em;
     }
     .subtitle {
       margin: 0;
       color: var(--muted);
-      font-size: 0.98rem;
-      max-width: 66ch;
+      font-size: 0.96rem;
+      max-width: 68ch;
     }
-    .badges {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.5rem;
-      align-items: center;
-    }
+    .badges { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
     .pill {
       display: inline-flex;
       align-items: center;
-      gap: 0.35rem;
       font-size: 0.82rem;
       font-weight: 600;
       padding: 0.3rem 0.65rem;
@@ -84,11 +81,7 @@
       background: var(--surface);
       color: var(--ink);
     }
-    .pill-privacy {
-      background: var(--ok-bg);
-      color: var(--ok-ink);
-      border-color: var(--ok-border);
-    }
+    .pill-privacy { background: var(--ok-bg); color: var(--ok-ink); border-color: var(--ok-border); }
     .notice-bar {
       background: var(--warn-bg);
       color: var(--warn-ink);
@@ -96,18 +89,12 @@
       border-radius: var(--radius);
       padding: 0.7rem 0.95rem;
       font-size: 0.88rem;
-      margin-bottom: 1.25rem;
+      margin-bottom: 1.15rem;
     }
-    .grid {
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: 1.25rem;
-    }
-    @media (min-width: 900px) {
-      .grid-2 {
-        grid-template-columns: 1.15fr 0.85fr;
-        align-items: start;
-      }
+    .grid { display: grid; grid-template-columns: 1fr; gap: 1.25rem; }
+    @media (min-width: 920px) {
+      .grid-2 { grid-template-columns: 1.15fr 0.85fr; align-items: start; }
+      .grid-equal { grid-template-columns: 1fr 1fr; align-items: start; }
     }
     .card {
       background: var(--surface);
@@ -118,289 +105,129 @@
     }
     .card h2 {
       margin: 0 0 0.75rem;
-      font-size: 1.08rem;
+      font-size: 1.06rem;
       display: flex;
       justify-content: space-between;
       align-items: center;
       gap: 0.5rem;
       flex-wrap: wrap;
     }
-    .presets {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.45rem;
-      margin-bottom: 0.8rem;
-    }
+    .presets, .btn-row { display: flex; flex-wrap: wrap; gap: 0.45rem; align-items: center; }
+    .presets { margin-bottom: 0.75rem; }
+    .btn-row { margin-top: 0.65rem; }
     button {
       font-family: inherit;
-      font-size: 0.86rem;
+      font-size: 0.85rem;
       font-weight: 600;
-      padding: 0.45rem 0.78rem;
+      padding: 0.44rem 0.76rem;
       border-radius: 7px;
       border: 1px solid var(--border);
       background: var(--surface);
       color: var(--ink);
       cursor: pointer;
-      transition: background 0.12s ease, border-color 0.12s ease;
     }
-    button:hover {
-      background: var(--surface-alt);
-      border-color: #94a3b8;
-    }
-    button.primary {
-      background: var(--accent);
-      color: #ffffff;
-      border-color: var(--accent);
-    }
-    button.primary:hover {
-      background: var(--accent-hover);
-    }
-    button.preset-btn {
-      background: var(--accent-soft);
-      color: var(--accent-hover);
-      border-color: #bae6fd;
-    }
-    button.preset-btn:hover {
-      background: #bae6fd;
-    }
-    label.field-label {
-      display: block;
-      font-weight: 600;
-      font-size: 0.9rem;
-      margin-bottom: 0.35rem;
-    }
-    textarea {
-      width: 100%;
-      min-height: 150px;
-      padding: 0.75rem;
+    button:hover { background: var(--surface-alt); border-color: #94a3b8; }
+    button.primary { background: var(--accent); color: #ffffff; border-color: var(--accent); }
+    button.primary:hover { background: var(--accent-hover); }
+    button.preset-btn { background: var(--accent-soft); color: var(--accent-hover); border-color: #bae6fd; }
+    button.preset-btn:hover { background: #bae6fd; }
+    button.tab-btn[aria-selected="true"] { background: var(--accent); color: #ffffff; border-color: var(--accent); }
+    button.mini-btn { font-size: 0.76rem; padding: 0.2rem 0.5rem; }
+    label.field-label { display: block; font-weight: 600; font-size: 0.88rem; margin-bottom: 0.3rem; }
+    textarea, input[type="text"] {
+      font-family: var(--mono);
+      font-size: 0.88rem;
       border: 1px solid var(--border);
       border-radius: 8px;
-      font-family: var(--mono);
-      font-size: 0.9rem;
-      line-height: 1.5;
       color: var(--ink);
       background: #ffffff;
-      resize: vertical;
     }
+    textarea { width: 100%; min-height: 145px; padding: 0.75rem; line-height: 1.5; resize: vertical; }
+    .drop-zone {
+      margin-bottom: 0.75rem;
+      padding: 0.65rem 0.85rem;
+      border: 2px dashed var(--border);
+      border-radius: 8px;
+      background: var(--surface-alt);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+    .drop-zone.drag-over { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-hover); }
     .controls-row {
       display: flex;
       flex-wrap: wrap;
-      gap: 1rem;
+      gap: 0.9rem;
       align-items: center;
-      margin-top: 0.85rem;
-      padding: 0.7rem 0.85rem;
+      margin-top: 0.8rem;
+      padding: 0.68rem 0.85rem;
       background: var(--surface-alt);
       border-radius: 8px;
       border: 1px solid var(--border);
     }
-    .check-label {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.45rem;
-      font-size: 0.9rem;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    .check-label input[type="checkbox"] {
-      width: 1.05rem;
-      height: 1.05rem;
-      accent-color: var(--accent);
-    }
-    .label-input-wrap {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.45rem;
+    .check-label { display: inline-flex; align-items: center; gap: 0.45rem; font-size: 0.88rem; font-weight: 600; cursor: pointer; }
+    .check-label input[type="checkbox"] { width: 1.02rem; height: 1.02rem; accent-color: var(--accent); }
+    .label-input-wrap { display: inline-flex; align-items: center; gap: 0.45rem; font-size: 0.85rem; margin-left: auto; }
+    .label-input-wrap input[type="text"] { padding: 0.28rem 0.5rem; width: 112px; }
+    fieldset { border: 1px solid var(--border); border-radius: 8px; padding: 0.7rem 0.85rem 0.8rem; margin: 0.85rem 0 0; }
+    legend { font-weight: 600; font-size: 0.86rem; padding: 0 0.35rem; }
+    .type-actions { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 0.6rem; }
+    .type-actions button { font-size: 0.78rem; padding: 0.25rem 0.55rem; }
+    .type-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 0.4rem 0.75rem; }
+    .type-item { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.84rem; cursor: pointer; }
+    .type-item input { accent-color: var(--accent); }
+    .stats-row { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-bottom: 0.8rem; }
+    .stat { flex: 1 1 100px; background: var(--surface-alt); border: 1px solid var(--border); border-radius: 8px; padding: 0.5rem 0.7rem; }
+    .stat-num { font-size: 1.25rem; font-weight: 700; line-height: 1.2; }
+    .stat-label { font-size: 0.77rem; color: var(--muted); }
+    .output-box, .highlight-box {
+      font-family: var(--mono);
       font-size: 0.86rem;
-      margin-left: auto;
-    }
-    .label-input-wrap input[type="text"] {
-      font-family: var(--mono);
-      font-size: 0.85rem;
-      padding: 0.3rem 0.5rem;
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      width: 115px;
-    }
-    fieldset {
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 0.7rem 0.85rem 0.8rem;
-      margin: 0.9rem 0 0;
-    }
-    legend {
-      font-weight: 600;
-      font-size: 0.88rem;
-      padding: 0 0.35rem;
-      color: var(--ink);
-    }
-    .type-actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.4rem;
-      margin-bottom: 0.6rem;
-    }
-    .type-actions button {
-      font-size: 0.78rem;
-      padding: 0.25rem 0.55rem;
-    }
-    .type-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-      gap: 0.4rem 0.75rem;
-    }
-    .type-item {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.4rem;
-      font-size: 0.84rem;
-      cursor: pointer;
-    }
-    .type-item input {
-      accent-color: var(--accent);
-    }
-    .stats-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.6rem;
-      margin-bottom: 0.85rem;
-    }
-    .stat {
-      flex: 1 1 110px;
-      background: var(--surface-alt);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 0.55rem 0.75rem;
-    }
-    .stat-num {
-      font-size: 1.3rem;
-      font-weight: 700;
-      line-height: 1.2;
-    }
-    .stat-label {
-      font-size: 0.78rem;
-      color: var(--muted);
-    }
-    .output-box {
-      font-family: var(--mono);
-      font-size: 0.88rem;
-      background: var(--surface-alt);
       border: 1px solid var(--border);
       border-radius: 8px;
       padding: 0.75rem;
       white-space: pre-wrap;
       word-break: break-word;
-      min-height: 92px;
+      min-height: 88px;
     }
-    .highlight-box {
+    .output-box { background: var(--surface-alt); }
+    .highlight-box { background: #ffffff; margin-bottom: 0.85rem; }
+    mark.hl-checksum { background: #bbf7d0; color: #052e16; padding: 0.05rem 0.2rem; border-radius: 4px; border-bottom: 2px solid #16a34a; }
+    mark.hl-struct { background: #fde68a; color: #451a03; padding: 0.05rem 0.2rem; border-radius: 4px; border-bottom: 2px solid #d97706; }
+    .status-msg { font-size: 0.84rem; color: var(--ok-ink); font-weight: 600; }
+    .table-wrap { overflow-x: auto; margin-top: 0.4rem; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+    th, td { text-align: left; padding: 0.52rem 0.6rem; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { background: var(--surface-alt); font-weight: 700; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.03em; color: var(--muted); }
+    td code, .non-goals-list code, .inspector-out code {
       font-family: var(--mono);
-      font-size: 0.88rem;
-      background: #ffffff;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 0.75rem;
-      white-space: pre-wrap;
-      word-break: break-word;
-      min-height: 70px;
-      margin-bottom: 0.9rem;
-    }
-    mark.hl-checksum {
-      background: #bbf7d0;
-      color: #052e16;
-      padding: 0.05rem 0.2rem;
-      border-radius: 4px;
-      border-bottom: 2px solid #16a34a;
-    }
-    mark.hl-struct {
-      background: #fde68a;
-      color: #451a03;
-      padding: 0.05rem 0.2rem;
-      border-radius: 4px;
-      border-bottom: 2px solid #d97706;
-    }
-    .btn-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.5rem;
-      margin-top: 0.65rem;
-      align-items: center;
-    }
-    .status-msg {
-      font-size: 0.84rem;
-      color: var(--ok-ink);
-      font-weight: 600;
-    }
-    .table-wrap {
-      overflow-x: auto;
-      margin-top: 0.4rem;
-    }
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 0.88rem;
-    }
-    th, td {
-      text-align: left;
-      padding: 0.55rem 0.65rem;
-      border-bottom: 1px solid var(--border);
-      vertical-align: top;
-    }
-    th {
-      background: var(--surface-alt);
-      font-weight: 700;
-      font-size: 0.8rem;
-      text-transform: uppercase;
-      letter-spacing: 0.03em;
-      color: var(--muted);
-    }
-    td code {
-      font-family: var(--mono);
-      font-size: 0.85rem;
-      background: var(--surface-alt);
-      padding: 0.1rem 0.35rem;
-      border-radius: 4px;
-    }
-    .badge {
-      display: inline-block;
-      font-size: 0.76rem;
-      font-weight: 700;
-      padding: 0.18rem 0.5rem;
-      border-radius: 999px;
-      white-space: nowrap;
-    }
-    .badge-type {
-      background: var(--chip-bg);
-      color: var(--chip-ink);
-    }
-    .badge-valid {
-      background: var(--ok-bg);
-      color: var(--ok-ink);
-      border: 1px solid var(--ok-border);
-    }
-    .badge-struct {
-      background: var(--warn-bg);
-      color: var(--warn-ink);
-      border: 1px solid var(--warn-border);
-    }
-    .empty-state {
-      color: var(--muted);
-      font-size: 0.9rem;
-      padding: 0.75rem 0;
-    }
-    .non-goals-list {
-      margin: 0.4rem 0 0;
-      padding-left: 1.2rem;
-      font-size: 0.9rem;
-    }
-    .non-goals-list li {
-      margin-bottom: 0.35rem;
-    }
-    .non-goals-list code {
-      font-family: var(--mono);
-      font-size: 0.84rem;
+      font-size: 0.83rem;
       background: var(--surface-alt);
       padding: 0.08rem 0.32rem;
       border-radius: 4px;
     }
+    .badge { display: inline-block; font-size: 0.75rem; font-weight: 700; padding: 0.16rem 0.5rem; border-radius: 999px; white-space: nowrap; }
+    .badge-type { background: var(--chip-bg); color: var(--chip-ink); }
+    .badge-valid { background: var(--ok-bg); color: var(--ok-ink); border: 1px solid var(--ok-border); }
+    .badge-struct { background: var(--warn-bg); color: var(--warn-ink); border: 1px solid var(--warn-border); }
+    .badge-fail { background: var(--err-bg); color: var(--err-ink); border: 1px solid var(--err-border); }
+    .empty-state { color: var(--muted); font-size: 0.9rem; padding: 0.75rem 0; }
+    .inspector-row { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.65rem; }
+    .inspector-row input[type="text"] { flex: 1 1 220px; padding: 0.45rem 0.65rem; }
+    .inspector-out {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.75rem;
+      font-size: 0.86rem;
+    }
+    .inspector-out ul { margin: 0.35rem 0 0; padding-left: 1.2rem; }
+    .non-goals-list { margin: 0.4rem 0 0; padding-left: 1.2rem; font-size: 0.89rem; }
+    .non-goals-list li { margin-bottom: 0.32rem; }
     footer {
       margin-top: 2rem;
       padding-top: 1rem;
@@ -418,9 +245,9 @@
   <div class="wrap">
     <header>
       <div>
-        <h1>bharatid — Indian PII Scanner &amp; Redactor</h1>
+        <h1>bharatid — Indian PII Scanner, File Scrubber &amp; Checksum Inspector</h1>
         <p class="subtitle">
-          Interactive browser playground for <code>bharatid</code> v0.1.2: checksum-first detection (Verhoeff Aadhaar, Base-36 GSTIN), Unicode normalisation with original-string offset mapping, and 13 Indian identifier types. Helps you check, track, and prepare log-scrubbing and LLM guardrail rules.
+          Interactive v2 playground for <code>bharatid</code> v0.1.2: checksum-first detection (Verhoeff Aadhaar, Base-36 GSTIN), Unicode normalisation diff, local <code>.log</code>/<code>.txt</code>/<code>.csv</code> file scrubbing, pre-commit hook masking simulator, and step-by-step checksum debugger. Helps you check, track, and prepare log-scrubbing and LLM guardrail rules.
         </p>
       </div>
       <div class="badges">
@@ -437,9 +264,17 @@
       <div class="grid grid-2">
         <section class="card" aria-labelledby="input-heading">
           <h2 id="input-heading">
-            <span>1. Input Text &amp; Options</span>
+            <span>1. Input Text or Local Log File</span>
             <button type="button" id="clear-btn">Clear</button>
           </h2>
+
+          <div id="drop-zone" class="drop-zone" aria-label="Drop a local text, log, or CSV file to scrub in-browser">
+            <span id="file-label">Drop a local <code>.txt</code>, <code>.log</code>, or <code>.csv</code> file here (never uploaded)</span>
+            <div>
+              <button type="button" id="browse-file-btn" class="mini-btn">Choose local file</button>
+              <input type="file" id="file-input" accept=".txt,.log,.csv,.json,.md,text/plain" hidden>
+            </div>
+          </div>
 
           <div class="presets" role="group" aria-label="Sample presets">
             <button type="button" class="preset-btn" data-preset="devanagari">Devanagari + dotted Aadhaar</button>
@@ -463,7 +298,7 @@
             </div>
           </div>
           <p id="norm-help" style="margin:0.45rem 0 0; font-size:0.82rem; color:var(--muted);">
-            When checked, applies NFKC, maps Unicode decimal digits (e.g. Devanagari <code>२३४५</code>, full-width <code>２３４５</code>) to ASCII, strips invisible chars (<code>U+200B</code>, <code>U+200C</code>, <code>U+200D</code>, <code>U+2060</code>, <code>U+FEFF</code>, <code>U+00AD</code>), accepts dotted Aadhaar, and matches lowercase PAN/GSTIN while preserving original offsets. Uncheck to match v0.1.1 behaviour.
+            Applies NFKC, maps Unicode decimal digits (Devanagari, full-width, etc.) to ASCII, strips invisible chars (<code>U+200B/200C/200D/2060/FEFF/00AD</code>), accepts dotted Aadhaar, and matches lowercase PAN/GSTIN while preserving original offsets.
           </p>
 
           <fieldset>
@@ -479,7 +314,7 @@
         </section>
 
         <section class="card" aria-labelledby="output-heading">
-          <h2 id="output-heading">2. Redacted Output &amp; Highlights</h2>
+          <h2 id="output-heading">2. Output, Pre-Commit Masking &amp; Diff</h2>
 
           <div class="stats-row" aria-live="polite" id="stats-row">
             <div class="stat">
@@ -499,11 +334,17 @@
           <label class="field-label" for="highlight-preview">Highlighted original spans</label>
           <div id="highlight-preview" class="highlight-box" aria-live="polite"></div>
 
-          <label class="field-label" for="redacted-output">Redacted text</label>
+          <div class="presets" role="tablist" aria-label="Output view mode" style="margin-bottom:0.45rem;">
+            <button type="button" class="tab-btn" role="tab" data-outtab="redacted" aria-selected="true">Redacted text</button>
+            <button type="button" class="tab-btn" role="tab" data-outtab="hook" aria-selected="false">Pre-commit hook view</button>
+            <button type="button" class="tab-btn" role="tab" data-outtab="normdiff" aria-selected="false">Normalisation diff</button>
+          </div>
+
           <div id="redacted-output" class="output-box" aria-live="polite"></div>
 
           <div class="btn-row">
-            <button type="button" class="primary" id="copy-redacted-btn">Copy redacted text</button>
+            <button type="button" class="primary" id="copy-redacted-btn">Copy active output</button>
+            <button type="button" id="download-redacted-btn">Download redacted file</button>
             <button type="button" id="copy-json-btn">Copy JSON matches</button>
             <span class="status-msg" id="copy-status" role="status" aria-live="polite"></span>
           </div>
@@ -521,6 +362,7 @@
                 <th scope="col">Matched Text (Original Slice)</th>
                 <th scope="col">Span (start:end)</th>
                 <th scope="col">Validation</th>
+                <th scope="col">Action</th>
               </tr>
             </thead>
             <tbody id="matches-tbody"></tbody>
@@ -528,19 +370,33 @@
         </div>
       </section>
 
-      <section class="card" aria-labelledby="nongoals-heading">
-        <h2 id="nongoals-heading">What is NOT Matched by Design</h2>
-        <p style="margin:0 0 0.5rem; font-size:0.9rem; color:var(--muted);">
-          <code>bharatid</code> prioritizes low false-alarm rates in logs and LLM prompts. Even with <code>normalize=True</code>, the following are intentionally ignored:
-        </p>
-        <ul class="non-goals-list">
-          <li><strong>Dotted mobile numbers:</strong> e.g. <code>98765.43210</code> (dotted separators are enabled for checksum-verified Aadhaar only).</li>
-          <li><strong>Spaced PAN:</strong> e.g. <code>ABCPE 1234 F</code> (high false-positive risk in prose and tables).</li>
-          <li><strong>Lowercase passport, EPIC, TAN, and vehicle plates:</strong> e.g. <code>a1234567</code>, <code>abc1234567</code>, <code>abcd12345e</code>, <code>mh12ab1234</code> (case-insensitive matching is restricted to PAN and GSTIN).</li>
-          <li><strong>Invalid checksums:</strong> 12-digit numbers failing the Verhoeff checksum or 15-char GSTINs failing the Base-36 check / state code / embedded PAN check.</li>
-          <li><strong>Ordinary email addresses &amp; bare numbers:</strong> e.g. <code>test@example.com</code> is not a known UPI PSP handle, and 6-digit PIN codes or 9–18 digit bank accounts require a cue word (like <code>PIN code</code> or <code>A/c no</code>).</li>
-        </ul>
-      </section>
+      <div class="grid grid-equal">
+        <section class="card" aria-labelledby="inspector-heading">
+          <h2 id="inspector-heading">4. Interactive Checksum Inspector (Verhoeff / Base-36)</h2>
+          <label class="field-label" for="inspector-input">Inspect any fictional Aadhaar (12 digits) or GSTIN (15 chars)</label>
+          <div class="inspector-row">
+            <input type="text" id="inspector-input" value="27AAPFU0939F1ZV" placeholder="e.g. 2345 6789 0124 or 27AAPFU0939F1ZV">
+            <button type="button" id="inspect-aadhaar-ok" class="mini-btn">Valid Aadhaar</button>
+            <button type="button" id="inspect-aadhaar-bad" class="mini-btn">Bad Aadhaar</button>
+            <button type="button" id="inspect-gstin-ok" class="mini-btn">Valid GSTIN</button>
+          </div>
+          <div id="inspector-output" class="inspector-out" aria-live="polite"></div>
+        </section>
+
+        <section class="card" aria-labelledby="nongoals-heading">
+          <h2 id="nongoals-heading">What is NOT Matched by Design</h2>
+          <p style="margin:0 0 0.5rem; font-size:0.88rem; color:var(--muted);">
+            Even with <code>normalize=True</code>, the following are intentionally ignored to avoid false alarms:
+          </p>
+          <ul class="non-goals-list">
+            <li><strong>Dotted mobile numbers:</strong> <code>98765.43210</code> (dots are for checksum-verified Aadhaar only).</li>
+            <li><strong>Spaced PAN:</strong> <code>ABCPE 1234 F</code> (high false-positive risk in prose).</li>
+            <li><strong>Lowercase passport, EPIC, TAN, vehicle plates:</strong> <code>a1234567</code>, <code>abc1234567</code>, <code>abcd12345e</code>, <code>mh12ab1234</code>.</li>
+            <li><strong>Invalid checksums:</strong> Aadhaar failing Verhoeff or GSTIN failing Base-36 / state code / embedded PAN.</li>
+            <li><strong>Ordinary emails &amp; bare numbers:</strong> <code>test@example.com</code> is not a UPI PSP handle; PIN codes and bank accounts require cue words.</li>
+          </ul>
+        </section>
+      </div>
     </main>
 
     <footer>
@@ -554,7 +410,6 @@
 (function (root) {
   "use strict";
 
-  // ---------------------------------------------------------------- Verhoeff (Aadhaar)
   const _D = [
     [0,1,2,3,4,5,6,7,8,9],[1,2,3,4,0,6,7,8,9,5],[2,3,4,0,1,7,8,9,5,6],[3,4,0,1,2,8,9,5,6,7],
     [4,0,1,2,3,9,5,6,7,8],[5,9,8,7,6,0,4,3,2,1],[6,5,9,8,7,1,0,4,3,2],[7,6,5,9,8,2,1,0,4,3],
@@ -590,7 +445,6 @@
     return /^[2-9]\d{11}$/.test(d) && verhoeffValid(d);
   }
 
-  // ---------------------------------------------------------------- GSTIN
   const _B36 = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";
   const GST_STATE_CODES = new Set(["97", "99"]);
   for (let i = 1; i <= 38; i++) {
@@ -624,22 +478,10 @@
     );
   }
 
-  // ---------------------------------------------------------------- structure-only IDs
-  function isValidTan(s) {
-    return /^[A-Z]{4}[0-9]{5}[A-Z]$/.test(s.trim());
-  }
-
-  function isValidIfsc(s) {
-    return /^[A-Z]{4}0[A-Z0-9]{6}$/.test(s.trim());
-  }
-
-  function isValidEpic(s) {
-    return /^[A-Z]{3}[0-9]{7}$/.test(s.trim());
-  }
-
-  function isValidPassport(s) {
-    return /^[A-PR-WY][1-9][0-9]{6}$/.test(s.trim().toUpperCase());
-  }
+  function isValidTan(s) { return /^[A-Z]{4}[0-9]{5}[A-Z]$/.test(s.trim()); }
+  function isValidIfsc(s) { return /^[A-Z]{4}0[A-Z0-9]{6}$/.test(s.trim()); }
+  function isValidEpic(s) { return /^[A-Z]{3}[0-9]{7}$/.test(s.trim()); }
+  function isValidPassport(s) { return /^[A-PR-WY][1-9][0-9]{6}$/.test(s.trim().toUpperCase()); }
 
   const RTO_STATES = new Set([
     "AN","AP","AR","AS","BR","CG","CH","DD","DL","DN","GA","GJ","HP","HR","JH","JK",
@@ -678,7 +520,6 @@
     return Boolean(m) && UPI_HANDLES.has(m[2].toLowerCase());
   }
 
-  // ---------------------------------------------------------------- Normalization (NFKC + Nd->ASCII + invisible strip)
   const _INVISIBLE = new Set(["\u200b", "\u200c", "\u200d", "\u2060", "\ufeff", "\u00ad"]);
   const _ND_ZEROS = [48,1632,1776,1984,2406,2534,2662,2790,2918,3046,3174,3302,3430,3558,3664,3792,3872,4160,4240,6112,6160,6470,6608,6784,6800,6992,7088,7232,7248,42528,43216,43264,43472,43504,43600,44016,65296,66720,68912,69734,69872,69942,70096,70384,70736,70864,71248,71360,71472,71904,72016,72784,73040,73120,92768,92864,93008,120782,120792,120802,120812,120822,123200,123632,125264,130032];
 
@@ -705,33 +546,42 @@
 
   function _normalizeWithMap(text) {
     if (_isAscii(text)) {
-      return { normText: text, offsets: null };
+      return { normText: text, offsets: null, stats: { invisibleStripped: 0, digitsMapped: 0, nfkcChanged: 0 } };
     }
     const outChars = [];
     const offsets = [];
+    let invisibleStripped = 0;
+    let digitsMapped = 0;
+    let nfkcChanged = 0;
     for (let idx = 0; idx < text.length; ) {
       const cp = text.codePointAt(idx);
       const step = cp > 0xFFFF ? 2 : 1;
       const ch = text.slice(idx, idx + step);
-      if (!_INVISIBLE.has(ch)) {
+      if (_INVISIBLE.has(ch)) {
+        invisibleStripped++;
+      } else {
         const expanded = ch.normalize("NFKC");
+        if (expanded !== ch) nfkcChanged++;
         for (let j = 0; j < expanded.length; ) {
           const ncp = expanded.codePointAt(j);
           const nstep = ncp > 0xFFFF ? 2 : 1;
           let nch = expanded.slice(j, j + nstep);
           j += nstep;
-          if (_INVISIBLE.has(nch)) continue;
-          nch = _unicodeDecimalDigit(nch);
-          outChars.push(nch);
+          if (_INVISIBLE.has(nch)) {
+            invisibleStripped++;
+            continue;
+          }
+          const mapped = _unicodeDecimalDigit(nch);
+          if (mapped !== nch) digitsMapped++;
+          outChars.push(mapped);
           offsets.push([idx, idx + step]);
         }
       }
       idx += step;
     }
-    return { normText: outChars.join(""), offsets: offsets };
+    return { normText: outChars.join(""), offsets: offsets, stats: { invisibleStripped, digitsMapped, nfkcChanged } };
   }
 
-  // ---------------------------------------------------------------- Regexes & Scanner
   const _B = "(?<![A-Za-z0-9])";
   const _E = "(?![A-Za-z0-9])";
 
@@ -758,16 +608,9 @@
   });
 
   const _CHECK = {
-    aadhaar: isValidAadhaar,
-    gstin: isValidGstin,
-    pan: isValidPan,
-    tan: isValidTan,
-    ifsc: isValidIfsc,
-    epic: isValidEpic,
-    passport: isValidPassport,
-    driving_licence: isValidDrivingLicence,
-    vehicle_plate: isValidVehiclePlate,
-    upi: isValidUpi
+    aadhaar: isValidAadhaar, gstin: isValidGstin, pan: isValidPan, tan: isValidTan,
+    ifsc: isValidIfsc, epic: isValidEpic, passport: isValidPassport,
+    driving_licence: isValidDrivingLicence, vehicle_plate: isValidVehiclePlate, upi: isValidUpi
   };
 
   const CHECKSUMMED = new Set(["aadhaar", "gstin"]);
@@ -777,14 +620,13 @@
   ];
   const ALL_TYPES = PRIORITY.slice();
   const RANK = Object.fromEntries(PRIORITY.map((t, i) => [t, i]));
+  const IGNORE_MARK = "bharatid: ignore";
 
   function scan(text, types, normalize) {
     if (normalize === undefined) normalize = true;
     const want = types ? new Set(types) : new Set(ALL_TYPES);
     const unknown = [...want].filter((t) => !Object.prototype.hasOwnProperty.call(RANK, t)).sort();
-    if (unknown.length > 0) {
-      throw new Error("unknown types: " + JSON.stringify(unknown));
-    }
+    if (unknown.length > 0) throw new Error("unknown types: " + JSON.stringify(unknown));
 
     let scanText = text;
     let offsets = null;
@@ -813,13 +655,9 @@
           raw = m[0];
           s = m.index;
           e = s + raw.length;
-          if (normalize && t === "aadhaar") {
-            ok = isValidAadhaar(raw.replace(/\./g, ""));
-          } else if (normalize && (t === "pan" || t === "gstin")) {
-            ok = _CHECK[t](raw.toUpperCase());
-          } else {
-            ok = _CHECK[t] ? _CHECK[t](raw) : true;
-          }
+          if (normalize && t === "aadhaar") ok = isValidAadhaar(raw.replace(/\./g, ""));
+          else if (normalize && (t === "pan" || t === "gstin")) ok = _CHECK[t](raw.toUpperCase());
+          else ok = _CHECK[t] ? _CHECK[t](raw) : true;
         }
         if (ok) {
           let origS, origE, origRaw;
@@ -832,13 +670,7 @@
             origE = e;
             origRaw = raw;
           }
-          found.push({
-            type: t,
-            start: origS,
-            end: origE,
-            text: origRaw,
-            validated: CHECKSUMMED.has(t)
-          });
+          found.push({ type: t, start: origS, end: origE, text: origRaw, validated: CHECKSUMMED.has(t) });
         }
       }
     }
@@ -846,9 +678,7 @@
     found.sort((a, b) => (RANK[a.type] - RANK[b.type]) || (a.start - b.start));
     const kept = [];
     for (const m of found) {
-      if (!kept.some((k) => m.start < k.end && k.start < m.end)) {
-        kept.push(m);
-      }
+      if (!kept.some((k) => m.start < k.end && k.start < m.end)) kept.push(m);
     }
     kept.sort((a, b) => a.start - b.start);
     return kept;
@@ -869,12 +699,35 @@
     return out;
   }
 
+  function mask(value) {
+    const keep = value.slice(-2);
+    return "*".repeat(Math.max(value.length - 2, 0)) + keep;
+  }
+
+  function checkLines(text, types, normalize) {
+    if (normalize === undefined) normalize = true;
+    const found = [];
+    const lines = text.split(/\r?\n/);
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i];
+      if (line.includes(IGNORE_MARK)) continue;
+      for (const m of scan(line, types, normalize)) {
+        found.push({ line: i + 1, type: m.type, masked: mask(m.text) });
+      }
+    }
+    return found;
+  }
+
   root.BharatID = {
     ALL_TYPES,
     PRIORITY,
     CHECKSUMMED: [...CHECKSUMMED],
+    GST_STATE_CODES: [...GST_STATE_CODES],
     scan,
     redact,
+    mask,
+    checkLines,
+    normalizePreview: _normalizeWithMap,
     verhoeffValid,
     verhoeffCheckDigit,
     gstinCheckChar,
@@ -897,10 +750,14 @@
 (function () {
   "use strict";
   const B = window.BharatID;
+  const GST_STATES = new Set(B.GST_STATE_CODES);
+
+  let activeOutTab = "redacted";
+  let loadedFilename = "input.txt";
 
   const PRESETS = {
     devanagari: "KYC log: Aadhaar २३४५ ६७८९ ०१२४, dotted copy 2345.6789.0124, full-width ２３４５ ６７８９ ０１２４, call +९१ ९८७६५ ४३२१०.",
-    lowercase: "Vendor invoice: gstin 27aapfu0939f1zv, pan abcpe1234f, IFSC SBIN0001234, UPI ravi.k@okhdfcbank (email test@example.com ignored).",
+    lowercase: "Vendor invoice: gstin 27aapfu0939f1zv, pan abcpe1234f, IFSC SBIN0001234, UPI ravi.k@okhdfcbank (email test@example.com ignored).\nTest fixture: PAN ABCPE1234F  # bharatid: ignore",
     invisible: "Audit trace: ID 2345\u200b 6789\u200c 0124 and २\ufeff३४५.६७८९.०१२४ | A/c No: 123456789012 | PIN code 110001 | test@example.com",
     all: [
       "GSTIN: 27AAPFU0939F1ZV",
@@ -925,32 +782,22 @@
   };
 
   const TYPE_LABELS = {
-    gstin: "GSTIN (checksum)",
-    aadhaar: "Aadhaar (Verhoeff)",
-    driving_licence: "Driving licence",
-    pan: "PAN",
-    tan: "TAN",
-    ifsc: "IFSC",
-    upi: "UPI ID",
-    vehicle_plate: "Vehicle plate",
-    epic: "EPIC (Voter ID)",
-    passport: "Passport",
-    mobile: "Mobile",
-    pincode: "PIN code (cue)",
-    bank_account: "Bank account (cue)"
+    gstin: "GSTIN (checksum)", aadhaar: "Aadhaar (Verhoeff)", driving_licence: "Driving licence",
+    pan: "PAN", tan: "TAN", ifsc: "IFSC", upi: "UPI ID", vehicle_plate: "Vehicle plate",
+    epic: "EPIC (Voter ID)", passport: "Passport", mobile: "Mobile",
+    pincode: "PIN code (cue)", bank_account: "Bank account (cue)"
   };
 
-  const inputEl = document.getElementById("input-text");
-  const normEl = document.getElementById("normalize-toggle");
-  const labelEl = document.getElementById("redact-label");
-  const typeBoxEl = document.getElementById("type-checkboxes");
-  const highlightEl = document.getElementById("highlight-preview");
-  const redactedEl = document.getElementById("redacted-output");
-  const tbodyEl = document.getElementById("matches-tbody");
-  const statTotalEl = document.getElementById("stat-total");
-  const statValEl = document.getElementById("stat-validated");
-  const statStructEl = document.getElementById("stat-struct");
-  const copyStatusEl = document.getElementById("copy-status");
+  const el = (id) => document.getElementById(id);
+  const inputEl = el("input-text");
+  const normEl = el("normalize-toggle");
+  const labelEl = el("redact-label");
+  const typeBoxEl = el("type-checkboxes");
+  const highlightEl = el("highlight-preview");
+  const redactedEl = el("redacted-output");
+  const tbodyEl = el("matches-tbody");
+  const inspectorInput = el("inspector-input");
+  const inspectorOut = el("inspector-output");
 
   for (const t of B.ALL_TYPES) {
     const lbl = document.createElement("label");
@@ -962,8 +809,7 @@
     cb.addEventListener("change", render);
     const span = document.createElement("span");
     span.textContent = TYPE_LABELS[t] || t;
-    lbl.appendChild(cb);
-    lbl.appendChild(span);
+    lbl.append(cb, span);
     typeBoxEl.appendChild(lbl);
   }
 
@@ -973,10 +819,68 @@
 
   function setSelectedTypes(list) {
     const set = new Set(list);
-    for (const cb of typeBoxEl.querySelectorAll("input[type=checkbox]")) {
-      cb.checked = set.has(cb.value);
-    }
+    for (const cb of typeBoxEl.querySelectorAll("input[type=checkbox]")) cb.checked = set.has(cb.value);
     render();
+  }
+
+  function renderInspector() {
+    const raw = inspectorInput.value.trim();
+    const norm = B.normalizePreview(raw).normText.trim();
+    const digitsOnly = norm.replace(/[\s.-]/g, "");
+    inspectorOut.textContent = "";
+
+    if (!raw) {
+      inspectorOut.textContent = "Enter a fictional 12-digit Aadhaar or 15-character GSTIN to inspect checksum math.";
+      return;
+    }
+
+    if (/^\d{12}$/.test(digitsOnly)) {
+      const firstOk = /^[2-9]/.test(digitsOnly);
+      const expected = B.verhoeffCheckDigit(digitsOnly.slice(0, 11));
+      const actual = digitsOnly[11];
+      const valid = firstOk && actual === expected;
+      const head = document.createElement("div");
+      const b = document.createElement("span");
+      b.className = valid ? "badge badge-valid" : "badge badge-fail";
+      b.textContent = valid ? "AADHAAR: VERHOEFF PASS" : "AADHAAR: VERHOEFF FAIL";
+      head.append(b, document.createTextNode(` Normalized digits: ${digitsOnly}`));
+      const ul = document.createElement("ul");
+      [
+        `First digit 2–9: ${firstOk ? "PASS" : "FAIL"} (${digitsOnly[0]})`,
+        `Expected Verhoeff check digit for ${digitsOnly.slice(0, 11)}: ${expected}`,
+        `Actual 12th digit: ${actual} (${actual === expected ? "MATCH" : "MISMATCH"})`
+      ].forEach((txt) => { const li = document.createElement("li"); li.textContent = txt; ul.appendChild(li); });
+      inspectorOut.append(head, ul);
+      return;
+    }
+
+    const upper = norm.toUpperCase();
+    if (upper.length === 15) {
+      const state = upper.slice(0, 2);
+      const pan = upper.slice(2, 12);
+      const z14 = upper[13];
+      const stateOk = GST_STATES.has(state);
+      const panOk = B.isValidPan(pan);
+      const expected = B.gstinCheckChar(upper.slice(0, 14));
+      const actual = upper[14];
+      const valid = B.isValidGstin(upper);
+      const head = document.createElement("div");
+      const b = document.createElement("span");
+      b.className = valid ? "badge badge-valid" : "badge badge-fail";
+      b.textContent = valid ? "GSTIN: BASE-36 PASS" : "GSTIN: BASE-36 FAIL";
+      head.append(b, document.createTextNode(` Candidate: ${upper}`));
+      const ul = document.createElement("ul");
+      [
+        `State code (${state}): ${stateOk ? "VALID" : "INVALID"}`,
+        `Embedded PAN (${pan}): ${panOk ? "VALID structure" : "INVALID"}`,
+        `14th char 'Z': ${z14 === "Z" ? "PASS" : "FAIL"} (${z14})`,
+        `Base-36 check char: expected ${expected || "?"}, actual ${actual} (${actual === expected ? "MATCH" : "MISMATCH"})`
+      ].forEach((txt) => { const li = document.createElement("li"); li.textContent = txt; ul.appendChild(li); });
+      inspectorOut.append(head, ul);
+      return;
+    }
+
+    inspectorOut.textContent = `Input length is ${digitsOnly.length} digits / ${upper.length} chars. Enter a 12-digit Aadhaar or 15-char GSTIN to inspect.`;
   }
 
   function render() {
@@ -989,124 +893,183 @@
     const redacted = selectedTypes.length > 0 ? B.redact(text, selectedTypes, label, normalize) : text;
 
     const validatedCount = matches.filter((m) => m.validated).length;
-    statTotalEl.textContent = String(matches.length);
-    statValEl.textContent = String(validatedCount);
-    statStructEl.textContent = String(matches.length - validatedCount);
+    el("stat-total").textContent = String(matches.length);
+    el("stat-validated").textContent = String(validatedCount);
+    el("stat-struct").textContent = String(matches.length - validatedCount);
 
     highlightEl.textContent = "";
     if (!text) {
-      highlightEl.textContent = "(Enter or select a sample above to inspect highlighted spans.)";
+      highlightEl.textContent = "(Enter text, drop a local file, or click a sample preset above.)";
     } else {
       let pos = 0;
       for (const m of matches) {
-        if (m.start > pos) {
-          highlightEl.appendChild(document.createTextNode(text.slice(pos, m.start)));
-        }
+        if (m.start > pos) highlightEl.appendChild(document.createTextNode(text.slice(pos, m.start)));
         const mark = document.createElement("mark");
         mark.className = m.validated ? "hl-checksum" : "hl-struct";
-        mark.title = m.type.toUpperCase() + " (" + m.start + ":" + m.end + ") — " + (m.validated ? "checksum verified" : "structure only");
+        mark.title = `${m.type.toUpperCase()} (${m.start}:${m.end}) — ${m.validated ? "checksum verified" : "structure only"}`;
         mark.textContent = m.text;
         highlightEl.appendChild(mark);
         pos = m.end;
       }
-      if (pos < text.length) {
-        highlightEl.appendChild(document.createTextNode(text.slice(pos)));
-      }
+      if (pos < text.length) highlightEl.appendChild(document.createTextNode(text.slice(pos)));
     }
 
-    redactedEl.textContent = redacted;
+    if (activeOutTab === "redacted") {
+      redactedEl.textContent = redacted;
+    } else if (activeOutTab === "hook") {
+      const hookFindings = selectedTypes.length > 0 ? B.checkLines(text, selectedTypes, normalize) : [];
+      if (hookFindings.length === 0) {
+        redactedEl.textContent = `Exit code 0 (clean) — no unignored identifiers found in ${loadedFilename}.`;
+      } else {
+        const lines = hookFindings.map((f) => `${loadedFilename}:${f.line}: ${f.type} ${f.masked}`);
+        lines.push("", `bharatid: ${hookFindings.length} identifier(s) found (exit code 1). Add 'bharatid: ignore' on a line for test fixtures.`);
+        redactedEl.textContent = lines.join("\n");
+      }
+    } else {
+      const np = B.normalizePreview(text);
+      const summary = [
+        `Invisible chars stripped (U+200B/200C/200D/2060/FEFF/00AD): ${np.stats.invisibleStripped}`,
+        `Unicode decimal digits mapped to ASCII: ${np.stats.digitsMapped}`,
+        `NFKC characters normalized: ${np.stats.nfkcChanged}`,
+        "",
+        "Normalized scan buffer:",
+        np.normText
+      ];
+      redactedEl.textContent = summary.join("\n");
+    }
 
     tbodyEl.textContent = "";
     if (matches.length === 0) {
       const tr = document.createElement("tr");
       const td = document.createElement("td");
-      td.colSpan = 5;
+      td.colSpan = 6;
       td.className = "empty-state";
-      td.textContent = text
-        ? "No matching identifiers found for the current settings."
-        : "Enter text above or click a sample preset to start scanning.";
+      td.textContent = text ? "No matching identifiers found for the current settings." : "Enter text above or click a sample preset.";
       tr.appendChild(td);
       tbodyEl.appendChild(tr);
     } else {
       matches.forEach((m, idx) => {
         const tr = document.createElement("tr");
-
-        const tdIdx = document.createElement("td");
-        tdIdx.textContent = String(idx + 1);
-
+        const tdIdx = document.createElement("td"); tdIdx.textContent = String(idx + 1);
         const tdType = document.createElement("td");
-        const typeBadge = document.createElement("span");
-        typeBadge.className = "badge badge-type";
-        typeBadge.textContent = m.type;
-        tdType.appendChild(typeBadge);
-
+        const tb = document.createElement("span"); tb.className = "badge badge-type"; tb.textContent = m.type;
+        tdType.appendChild(tb);
         const tdText = document.createElement("td");
-        const codeText = document.createElement("code");
-        codeText.textContent = m.text;
-        tdText.appendChild(codeText);
-
+        const ct = document.createElement("code"); ct.textContent = m.text;
+        tdText.appendChild(ct);
         const tdSpan = document.createElement("td");
-        const codeSpan = document.createElement("code");
-        codeSpan.textContent = m.start + ":" + m.end;
-        tdSpan.appendChild(codeSpan);
-
+        const cs = document.createElement("code"); cs.textContent = `${m.start}:${m.end}`;
+        tdSpan.appendChild(cs);
         const tdVal = document.createElement("td");
-        const valBadge = document.createElement("span");
-        valBadge.className = m.validated ? "badge badge-valid" : "badge badge-struct";
-        valBadge.textContent = m.validated ? "Checksum verified" : "Structure only";
-        tdVal.appendChild(valBadge);
-
-        tr.append(tdIdx, tdType, tdText, tdSpan, tdVal);
+        const vb = document.createElement("span");
+        vb.className = m.validated ? "badge badge-valid" : "badge badge-struct";
+        vb.textContent = m.validated ? "Checksum verified" : "Structure only";
+        tdVal.appendChild(vb);
+        const tdAct = document.createElement("td");
+        if (m.validated) {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "mini-btn";
+          btn.textContent = "Inspect";
+          btn.addEventListener("click", () => {
+            inspectorInput.value = m.text;
+            renderInspector();
+            inspectorInput.scrollIntoView({ behavior: "smooth", block: "center" });
+          });
+          tdAct.appendChild(btn);
+        } else {
+          tdAct.textContent = "—";
+        }
+        tr.append(tdIdx, tdType, tdText, tdSpan, tdVal, tdAct);
         tbodyEl.appendChild(tr);
       });
     }
   }
 
+  function loadLocalFile(file) {
+    if (!file) return;
+    loadedFilename = file.name || "input.txt";
+    const reader = new FileReader();
+    reader.onload = () => {
+      inputEl.value = String(reader.result || "");
+      el("file-label").textContent = `Loaded local file: ${loadedFilename} (${inputEl.value.length} chars, processed 100% in-browser)`;
+      render();
+    };
+    reader.readAsText(file);
+  }
+
+  const dropZone = el("drop-zone");
+  dropZone.addEventListener("dragover", (e) => { e.preventDefault(); dropZone.classList.add("drag-over"); });
+  dropZone.addEventListener("dragleave", () => dropZone.classList.remove("drag-over"));
+  dropZone.addEventListener("drop", (e) => {
+    e.preventDefault();
+    dropZone.classList.remove("drag-over");
+    if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]) loadLocalFile(e.dataTransfer.files[0]);
+  });
+  el("browse-file-btn").addEventListener("click", () => el("file-input").click());
+  el("file-input").addEventListener("change", (e) => {
+    if (e.target.files && e.target.files[0]) loadLocalFile(e.target.files[0]);
+    e.target.value = "";
+  });
+
   async function copyText(str, msg) {
     try {
       await navigator.clipboard.writeText(str);
-      copyStatusEl.textContent = msg;
+      el("copy-status").textContent = msg;
     } catch (_err) {
       const ta = document.createElement("textarea");
-      ta.value = str;
-      document.body.appendChild(ta);
-      ta.select();
-      document.execCommand("copy");
-      document.body.removeChild(ta);
-      copyStatusEl.textContent = msg;
+      ta.value = str; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); document.body.removeChild(ta);
+      el("copy-status").textContent = msg;
     }
-    setTimeout(() => { copyStatusEl.textContent = ""; }, 2500);
+    setTimeout(() => { el("copy-status").textContent = ""; }, 2500);
   }
+
+  document.querySelectorAll(".tab-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      activeOutTab = btn.getAttribute("data-outtab");
+      document.querySelectorAll(".tab-btn").forEach((b) => b.setAttribute("aria-selected", b === btn ? "true" : "false"));
+      render();
+    });
+  });
 
   document.querySelectorAll(".preset-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
-      const key = btn.getAttribute("data-preset");
-      inputEl.value = PRESETS[key] || "";
+      loadedFilename = "sample.log";
+      inputEl.value = PRESETS[btn.getAttribute("data-preset")] || "";
       render();
       inputEl.focus();
     });
   });
 
-  document.getElementById("clear-btn").addEventListener("click", () => {
-    inputEl.value = "";
-    render();
-    inputEl.focus();
+  el("clear-btn").addEventListener("click", () => { inputEl.value = ""; render(); inputEl.focus(); });
+  el("types-all").addEventListener("click", () => setSelectedTypes(B.ALL_TYPES));
+  el("types-checksum").addEventListener("click", () => setSelectedTypes(["aadhaar", "gstin"]));
+  el("types-hook").addEventListener("click", () => setSelectedTypes(["aadhaar", "gstin", "pan"]));
+  el("types-none").addEventListener("click", () => setSelectedTypes([]));
+
+  el("copy-redacted-btn").addEventListener("click", () => copyText(redactedEl.textContent, "Copied active output."));
+  el("download-redacted-btn").addEventListener("click", () => {
+    const selectedTypes = getSelectedTypes();
+    const out = selectedTypes.length > 0 ? B.redact(inputEl.value, selectedTypes, labelEl.value || "[{TYPE}]", normEl.checked) : inputEl.value;
+    const dot = loadedFilename.lastIndexOf(".");
+    const outName = dot > 0 ? `${loadedFilename.slice(0, dot)}.redacted${loadedFilename.slice(dot)}` : `${loadedFilename}.redacted.txt`;
+    const blob = new Blob([out], { type: "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a"); a.href = url; a.download = outName; a.click();
+    URL.revokeObjectURL(url);
+    el("copy-status").textContent = `Downloaded ${outName}.`;
+    setTimeout(() => { el("copy-status").textContent = ""; }, 2500);
   });
-
-  document.getElementById("types-all").addEventListener("click", () => setSelectedTypes(B.ALL_TYPES));
-  document.getElementById("types-checksum").addEventListener("click", () => setSelectedTypes(["aadhaar", "gstin"]));
-  document.getElementById("types-hook").addEventListener("click", () => setSelectedTypes(["aadhaar", "gstin", "pan"]));
-  document.getElementById("types-none").addEventListener("click", () => setSelectedTypes([]));
-
-  document.getElementById("copy-redacted-btn").addEventListener("click", () => {
-    copyText(redactedEl.textContent, "Copied redacted text.");
-  });
-
-  document.getElementById("copy-json-btn").addEventListener("click", () => {
+  el("copy-json-btn").addEventListener("click", () => {
     const selectedTypes = getSelectedTypes();
     const matches = selectedTypes.length > 0 ? B.scan(inputEl.value, selectedTypes, normEl.checked) : [];
     copyText(JSON.stringify(matches, null, 2), "Copied JSON matches.");
   });
+
+  el("inspect-aadhaar-ok").addEventListener("click", () => { inspectorInput.value = "2345 6789 0124"; renderInspector(); });
+  el("inspect-aadhaar-bad").addEventListener("click", () => { inspectorInput.value = "2345 6789 0125"; renderInspector(); });
+  el("inspect-gstin-ok").addEventListener("click", () => { inspectorInput.value = "27AAPFU0939F1ZV"; renderInspector(); });
+  inspectorInput.addEventListener("input", renderInspector);
 
   inputEl.addEventListener("input", render);
   normEl.addEventListener("change", render);
@@ -1114,6 +1077,7 @@
 
   inputEl.value = PRESETS.devanagari;
   render();
+  renderInspector();
 })();
   </script>
 </body>
